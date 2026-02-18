@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>My Favorites</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body {
+        background-color: #141414;
+        color: white;
+        padding: 20px;
+        font-family: Arial;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 30px;
+      }
+      .back-btn {
+        background: #e50914;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        cursor: pointer;
+        border-radius: 5px;
+        margin-bottom: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <button class="back-btn" onclick="window.location.href = 'index.html'">
+      ← Артқа қайту
+    </button>
+    <h1>Таңдаулы кинолар</h1>
+    <div class="grid" id="favoritesGrid"></div>
+
+    <script>
+      const grid = document.getElementById("favoritesGrid");
+      const favorites =
+        JSON.parse(localStorage.getItem("movieFavorites")) || [];
+
+      function renderFavorites() {
+        if (favorites.length === 0) {
+          grid.innerHTML = "<h2>Тізім бос...</h2>";
+          return;
+        }
+
+        grid.innerHTML = favorites
+          .map(
+            (movie) => `
+                <div class="movie-card" style="background: #2f2f2f; border-radius: 12px; overflow: hidden;">
+                    <img src="${movie.image ? movie.image.medium : ""}" style="width: 100%; height: 350px; object-fit: cover;">
+                    <div style="padding: 15px;">
+                        <h3>${movie.name}</h3>
+                        <p>⭐ ${movie.rating?.average || "no"}</p>
+                        <button onclick="removeFromFav(${movie.id})" style="background: #e50914; color: white; border: none; padding: 5px 10px; cursor: pointer;">Өшіру</button>
+                    </div>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      function removeFromFav(id) {
+        const updated = favorites.filter((m) => m.id !== id);
+        localStorage.setItem("movieFavorites", JSON.stringify(updated));
+        location.reload(); // Бетті жаңарту
+      }
+
+      renderFavorites();
+    </script>
+  </body>
+</html>

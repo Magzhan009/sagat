@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+  </head>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: #141414;
+      color: white;
+      margin: 0;
+    }
+    nav {
+      background: #000;
+      padding: 20px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    button {
+      padding: 10px 25px;
+      cursor: pointer;
+      background: #e50914;
+      color: white;
+      border: none;
+      margin: 5px;
+      border-radius: 4px;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #b20710;
+    }
+    #movie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 25px;
+      padding: 30px;
+    }
+    .movie-card {
+      background: #1f1f1f;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      transition: transform 0.3s;
+    }
+    .movie-card:hover {
+      transform: scale(1.03);
+    }
+    .movie-card img {
+      width: 100%;
+      height: 350px;
+      object-fit: cover;
+    }
+    .card-content {
+      padding: 15px;
+    }
+    .card-content h3 {
+      margin: 0 0 10px 0;
+      font-size: 18px;
+      color: #fff;
+    }
+    .info {
+      font-size: 13px;
+      color: #aaa;
+      margin: 5px 0;
+    }
+    .rating {
+      color: #46d369;
+      font-weight: bold;
+    }
+    .like-btn {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      font-size: 28px;
+      cursor: pointer;
+      color: rgba(255, 255, 255, 0.5);
+      border: none;
+      background: none;
+      transition: 0.3s;
+    }
+    .like-btn.active {
+      color: #e50914;
+    }
+    .hidden {
+      display: none;
+    }
+    #search-container {
+      text-align: center;
+      padding: 30px;
+      background: #181818;
+    }
+    #searchInput {
+      padding: 12px;
+      width: 300px;
+      border-radius: 4px;
+      border: none;
+      outline: none;
+    }
+  </style>
+  <body>
+    <nav>
+      <button onclick="showPage('popular')">First page</button>
+      <button onclick="showPage('search-page')">Second page</button>
+      <button onclick="showPage('favorites')">Third page</button>
+    </nav>
+
+    <div id="search-container" class="hidden">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Сериал атын жазыңыз..."
+      />
+      <button onclick="searchMovies()">Іздеу</button>
+    </div>
+
+    <div id="movie-grid"></div>
+    <script>
+      let favorites = JSON.parse(localStorage.getItem("tv_favs")) || [];
+
+      async function getPopular() {
+        try {
+          const response = await fetch("https://api.tvmaze.com/shows");
+          const data = await response.json();
+          displayMovies(data.slice(0, 30));
+        } catch (error) {
+          console.error("Қате шықты:", error);
+        }
+      }
+
+      function displayMovies(shows) {
+        const grid = document.getElementById("movie-grid");
+        grid.innerHTML = "";
+
+        shows.forEach((item) => {
+          const show = item.show ? item.show : item;
+          const isFav = favorites.some((f) => f.id === show.id);
+
+          const card = document.createElement("div");
+          card.className = "movie-card";
+
+          card.innerHTML = `
+            <img src="${show.image ? show.image.medium : "https://via.placeholder.com/210x295?text=No+Image"}" alt="${show.name}">
+            <button class="like-btn ${isFav ? "active" : ""}" onclick='toggleFavorite(${JSON.stringify(show).replace(/'/g, "&apos;")}, event)'>❤</button>
+            <div class="card-content">
+                <h3>${show.name}</h3>
+                <p class="info"><b>Жанр:</b> ${show.genres.join(", ") || "Белгісіз"}</p>
+                <p class="info"><b>Ел:</b> ${show.network ? show.network.country.name : show.webChannel ? show.webChannel.country.name : "Белгісіз"}</p>
+                <p class="info"><b>Рейтинг:</b> <span class="rating">${show.rating.average || "Жоқ"}</span></p>
+            </div>
+        `;
+          grid.appendChild(card);
+        });
+      }
+
+      async function searchMovies() {
+        const query = document.getElementById("searchInput").value;
+        if (!query) return;
+        const response = await fetch(
+          `https://api.tvmaze.com/search/shows?q=${query}`,
+        );
+        const data = await response.json();
+        displayMovies(data);
+      }
+
+      function toggleFavorite(show, event) {
+        const index = favorites.findIndex((f) => f.id === show.id);
+        if (index === -1) {
+          favorites.push(show);
+          event.target.classList.add("active");
+        } else {
+          favorites.splice(index, 1);
+          event.target.classList.remove("active");
+          if (
+            document
+              .getElementById("search-container")
+              .classList.contains("fav-page-active")
+          ) {
+            displayMovies(favorites);
+          }
+        }
+        localStorage.setItem("tv_favs", JSON.stringify(favorites));
+      }
+
+      function showPage(page) {
+        const searchCont = document.getElementById("search-container");
+        searchCont.classList.add("hidden");
+        searchCont.classList.remove("fav-page-active");
+
+        if (page === "popular") {
+          getPopular();
+        } else if (page === "search-page") {
+          searchCont.classList.remove("hidden");
+          document.getElementById("movie-grid").innerHTML =
+            "<h2>Кино іздеңіз...</h2>";
+        } else if (page === "favorites") {
+          searchCont.classList.add("fav-page-active");
+          displayMovies(favorites);
+        }
+      }
+
+      getPopular();
+    </script>
+  </body>
+</html>
